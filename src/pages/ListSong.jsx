@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { url } from '../App';
 import { toast } from 'react-toastify';
+import { formatDistanceToNow } from 'date-fns';
 
 const ListSong = () => {
   const [data, setData] = useState([]);
@@ -45,11 +46,16 @@ const ListSong = () => {
     }
   };
 
-  const formatDuration = (durationStr) => {
-    if (!durationStr) return "--:--";
-    const totalSec = Math.floor(Number(durationStr));
+  const formatDuration = (duration) => {
+    if (!duration) return '--:--';
+
+    // Nếu duration là string, convert về số (giả sử duration là số giây)
+    const totalSec = typeof duration === 'string' ? parseInt(duration, 10) : duration;
+    if (isNaN(totalSec)) return '--:--';
+
     const min = Math.floor(totalSec / 60);
     const sec = totalSec % 60;
+
     return `${min}:${sec < 10 ? '0' : ''}${sec}`;
   };
 
@@ -59,41 +65,45 @@ const ListSong = () => {
     return album ? album.name : 'Unknown Album';
   };
 
+  const formatDateAgo = (dateStr) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    if (isNaN(date)) return '';
+    return formatDistanceToNow(date, { addSuffix: true });
+  };
+
   useEffect(() => {
     fetchSongs();
     fetchAlbums();
   }, []);
-const sortedData = [...data].sort((a, b) =>
-  a.name?.trim().toLowerCase().localeCompare(b.name?.trim().toLowerCase())
-);
 
-console.log("🎧 Raw song names:", data.map((item) => item.name));
-
-
-
+  const sortedData = [...data].sort((a, b) =>
+    a.name?.trim().toLowerCase().localeCompare(b.name?.trim().toLowerCase())
+  );
 
   return (
     <div>
       <p>All Songs List</p>
       <br />
-      <div className='sm:grid hidden grid-cols-[0.5fr_1fr_2fr_1fr_0.5fr] items-center gap-2.5 p-3 border border-gray-300 text-sm mr-5 bg-gray-100'>
+      <div className='sm:grid hidden grid-cols-[0.5fr_1fr_2fr_1fr_1fr_0.5fr] items-center gap-2.5 p-3 border border-gray-300 text-sm mr-5 bg-gray-100'>
         <b>Image</b>
         <b>Name</b>
         <b>Album</b>
         <b>Duration</b>
+        <b>Date Added</b> {/* Cột ngày tạo */}
         <b>Action</b>
       </div>
 
       {sortedData.map((item, index) => (
         <div
           key={index}
-          className='grid grid-cols-[1fr_1fr_1fr] sm:grid-cols-[0.5fr_1fr_2fr_1fr_0.5fr] items-center gap-2.5 p-3 border border-gray-300 text-sm mr-5'
+          className='grid grid-cols-[1fr_1fr_1fr_1fr_1fr_0.5fr] sm:grid-cols-[0.5fr_1fr_2fr_1fr_1fr_0.5fr] items-center gap-2.5 p-3 border border-gray-300 text-sm mr-5'
         >
           <img className='w-12' src={item.image} alt={item.name} />
-         <p>{item.name?.trim()}</p>
-
-          <p>{getAlbumName(item.album)}</p> {/* <-- Hiển thị tên album ở đây */}
+          <p>{item.name?.trim()}</p>
+          <p>{getAlbumName(item.album)}</p>
           <p>{formatDuration(item.duration)}</p>
+          <p>{formatDateAgo(item.createdAt)}</p> {/* Hiển thị ngày tạo */}
           <button
             onClick={() => removeSong(item._id)}
             className='text-red-500 hover:underline'
